@@ -2,7 +2,8 @@ import { Resend } from "resend";
 import ConfirmationEmail from "@/emails/confirmationemail";
 import { confirmationStatus } from "@/lib/confirmationStatus";
 import { saveSubscriber } from "@/lib/saveSubscriber";
-import { supabase } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
+import { simulateSubscription, subscriptionMode } from "@/lib/subscriptionMode";
 import { notifySchema } from "@/lib/validation/notifySchema";
 
 export async function POST(request: Request) {
@@ -20,8 +21,16 @@ export async function POST(request: Request) {
     return Response.json({ success: false, message }, { status: 400 });
   }
 
-  const failure = await saveSubscriber(supabase, parsed.data);
-  if (failure) return failure;
+  const mode = subscriptionMode(process.env.VERCEL_ENV, process.env.VERCEL);
+  if (mode === "simulation") return simulateSubscription(parsed.data.email);
+  try {
+    if (mode !== "production") throw new Error("Unknown deployment environment");
+    const failure = await saveSubscriber(getSupabase(), parsed.data);
+    if (failure) return failure;
+  } catch {
+    console.error("notify.configuration");
+    return Response.json({ success: false, message: "Serviço temporariamente indisponível." }, { status: 503 });
+  }
 
   const { name, email } = parsed.data;
   const emailStatus = await confirmationStatus(() => {

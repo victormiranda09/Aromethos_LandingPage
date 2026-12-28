@@ -23,9 +23,11 @@ export default function NotifyForm({onSuccess} : NotifyFormProps){
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [serverError, setServerError] = useState("");
+    const [simulation, setSimulation] = useState("");
 
     const onSubmit = async (data: NotifyFormData) => {
         setServerError("");
+        setSimulation("");
         setIsSubmitting(true);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
@@ -47,6 +49,12 @@ export default function NotifyForm({onSuccess} : NotifyFormProps){
                         ? result.message
                         : "Não foi possível confirmar a inscrição. Tente novamente mais tarde."
                 );
+                return;
+            }
+            if (result.simulated === true) {
+                setSimulation(result.emailStatus === "accepted"
+                    ? result.message
+                    : "Simulação: inscrição aceite e envio rejeitado. Nenhum email foi enviado.");
                 return;
             }
             emailAccepted = result.emailStatus === "accepted";
@@ -83,7 +91,7 @@ export default function NotifyForm({onSuccess} : NotifyFormProps){
             </div>
             <div>
                 <input
-                    {...register("email", { onChange: () => setServerError("") })}
+                    {...register("email", { onChange: () => { setServerError(""); setSimulation(""); } })}
                     type="email"
                     autoComplete="email"
                     placeholder="Email"
@@ -99,6 +107,7 @@ export default function NotifyForm({onSuccess} : NotifyFormProps){
                     </p>
                 )}
             </div>
+                {simulation && <p role="status" className="text-sm text-amber-200">{simulation}</p>}
                 {serverError && (
                     <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-center text-sm text-[#E7D2AA]">
                         {serverError}

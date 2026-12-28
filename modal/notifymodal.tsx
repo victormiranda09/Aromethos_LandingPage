@@ -10,7 +10,6 @@ import SuccessMessage from "@/forms/successmessage";
 interface NotifyModalProps {
     open: boolean;
     onClose: () => void;
-    onSuccess: () => void;
 }
 
 export default function NotifyModal({open, onClose} : NotifyModalProps){

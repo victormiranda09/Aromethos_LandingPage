@@ -1,4 +1,4 @@
-"use_client";
+"use client";
 import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion";
 import { FaTimes } from "react-icons/fa"
@@ -10,30 +10,33 @@ import SuccessMessage from "@/forms/successmessage";
 interface NotifyModalProps {
     open: boolean;
     onClose: () => void;
-    onSuccess: () => void;
 }
 
-export default function NotifyModal({open, onClose,} : NotifyModalProps){
+export default function NotifyModal({open, onClose} : NotifyModalProps){
+    return open ? <ActiveModal onClose={onClose} /> : null;
+}
 
-    const [success, setSuccess] = useState(false);
+function ActiveModal({onClose}: Pick<NotifyModalProps, "onClose">){
+
+    const [success, setSuccess] = useState<"accepted" | "warning" | null>(null);
 
     useEffect(() => {
-        if (!success) return;
+        if (success !== "accepted") return;
 
         const timer = setTimeout(() => {
-            setSuccess(false);
+            setSuccess(null);
             onClose();
         }, 3000);
 
         return () => clearTimeout(timer);
         }, [success, onClose]);
 
-    if (!open) return null;
+
 
 
     return(
         <AnimatePresence>
-            {open && (
+
                 <motion.div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md"
                             initial = {{opacity: 0}}
                             animate = {{opacity: 1}}
@@ -58,7 +61,7 @@ export default function NotifyModal({open, onClose,} : NotifyModalProps){
                                         ease: "easeOut"
                                     }}/>
                         <AnimatePresence mode = "wait">
-                            {success ? (<SuccessMessage key ="success"/>) : (
+                            {success ? (<SuccessMessage key="success" warning={success === "warning"} onClose={onClose}/>) : (
                                 <motion.div
                                         key = "form"
                                         initial = {{opacity: 0}}
@@ -76,13 +79,13 @@ export default function NotifyModal({open, onClose,} : NotifyModalProps){
                                             <p className="mb-8 text-center text-[#E7D2AA]">
                                             Receba novidades da Aromethos em primeira mão.  
                                             </p>
-                                            <NotifyForm onSuccess={() => setSuccess(true)}/>
+                                            <NotifyForm onSuccess={accepted => setSuccess(accepted ? "accepted" : "warning")}/>
                                 </motion.div>
                             )}
                         </AnimatePresence>
                     </motion.div>
                 </motion.div>
-            )}
+
         </AnimatePresence>
     )
 }

@@ -1,4 +1,4 @@
-import {Html, Head, Body, Container, Heading, Text, Img, Hr, Link,} from "@react-email/components"
+import { Html, Head, Body, Container, Heading, Text, Img, Hr } from "@react-email/components"
 
 interface Props {
     name: string;

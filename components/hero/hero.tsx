@@ -1,14 +1,12 @@
 "use client";
 import {FaBell} from "react-icons/fa"
 import NotifyModal from "@/modal/notifymodal";
-import NotifyForm from "@/forms/notifyform";
 
 import { useState } from "react";
 
 export default function Hero(){
 
     const[open, setOpen] = useState(false);
-    const [success, setSuccess] = useState(false);
 
     return(
 
@@ -89,7 +87,6 @@ export default function Hero(){
             <NotifyModal 
                 open={open}
                 onClose={() => setOpen(false)}
-                onSuccess={() => setSuccess(false)}
                 />
         </section>
     )

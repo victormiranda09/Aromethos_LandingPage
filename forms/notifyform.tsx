@@ -1,4 +1,4 @@
-"use_client";
+"use client";
 
 import { useForm } from "react-hook-form"
 import { useState } from "react"
@@ -9,7 +9,7 @@ import Link from "next/link";
 import { notifySchema, NotifyFormData } from "@/lib/validation/notifySchema";
 
 interface NotifyFormProps {
-    onSuccess: () => void;
+    onSuccess: (emailAccepted: boolean) => void;
 }
 
 export default function NotifyForm({onSuccess} : NotifyFormProps){
@@ -26,32 +26,48 @@ export default function NotifyForm({onSuccess} : NotifyFormProps){
 
     const onSubmit = async (data: NotifyFormData) => {
         setServerError("");
-        setIsSubmitting(true)
+        setIsSubmitting(true);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        let emailAccepted = false;
 
-        try{
+        try {
             const response = await fetch("/api/notify", {
                 method: "POST",
-                headers: {
-                "Content-Type": "application/json",
-                },
+                headers: { "Content-Type": "application/json" },
+                signal: controller.signal,
                 body: JSON.stringify(data),
             });
 
             const result = await response.json();
 
-            if (!response.ok){
-                setServerError(result.message);
+            if (!response.ok || result?.success !== true) {
+                setServerError(
+                    !response.ok && typeof result?.message === "string" && result.message.trim()
+                        ? result.message
+                        : "Não foi possível confirmar a inscrição. Tente novamente mais tarde."
+                );
                 return;
             }
-            onSuccess();
-
+            emailAccepted = result.emailStatus === "accepted";
+        } catch (error) {
+            if (controller.signal.aborted) {
+                setServerError("O servidor demorou a responder. Não foi possível confirmar a inscrição. Tente novamente.");
+            } else if (error instanceof SyntaxError) {
+                setServerError("A resposta do servidor foi inválida. Tente novamente mais tarde.");
+            } else {
+                setServerError("Não foi possível confirmar a inscrição. Verifique a ligação à Internet e tente novamente.");
+            }
+            return;
         } finally {
+            clearTimeout(timer);
             setIsSubmitting(false);
         }
+        onSuccess(emailAccepted);
     };
 
     return(
-        <form onSubmit={handleSubmit(onSubmit)}
+        <form noValidate onSubmit={handleSubmit(onSubmit)}
         className="space-y-6"
         >
             <div>
@@ -65,12 +81,26 @@ export default function NotifyForm({onSuccess} : NotifyFormProps){
                     </p>
                 )}
             </div>
-                <input {...register("email")}
-                placeholder="Email"
-                className="w-full rounded-lg border border-[#C69C53]/30 bg-transparent px-4 py-3
-                text-white outline-none transotion focus:border-[#C69C53]" />
+            <div>
+                <input
+                    {...register("email", { onChange: () => setServerError("") })}
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Email"
+                    aria-label="Email"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "notify-email-error" : undefined}
+                    className="w-full rounded-lg border border-[#C69C53]/30 bg-transparent px-4 py-3
+                    text-white outline-none transition focus:border-[#C69C53]"
+                />
+                {errors.email && (
+                    <p id="notify-email-error" role="alert" className="mt-2 text-sm text-red-400">
+                        {errors.email.message}
+                    </p>
+                )}
+            </div>
                 {serverError && (
-                    <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-center text-sm text-[#E7D2AA]">
+                    <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-center text-sm text-[#E7D2AA]">
                         {serverError}
                     </p>
                 )}

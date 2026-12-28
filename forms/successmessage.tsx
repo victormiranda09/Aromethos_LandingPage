@@ -1,10 +1,11 @@
 import {motion} from "framer-motion"
 
 interface SuccessMessageProps {
-    onClose?: () => void;
+    onClose: () => void;
+    warning: boolean;
 }
 
-export default function SuccessMessage({onClose} : SuccessMessageProps){
+export default function SuccessMessage({onClose, warning} : SuccessMessageProps){
     return(
         <motion.div
                 initial={{ opacity: 0, scale:0.92, y:20}}
@@ -28,12 +29,18 @@ export default function SuccessMessage({onClose} : SuccessMessageProps){
                     Obrigado!
                 </h3> 
                 <p className = "leading-8 text-[#E7D2AA]">
-                    Agora estas na lista de espera da Aromethos
+                    Já faz parte da lista de espera da Aromethos.
                 </p>
-                <p className = "mt-5 text-sm text-neutral-400">
-                    Será um dos primeiros a saber
-                    quando abrirmos as nossas portas
-                </p>
+                {warning ? (
+                    <>
+                        <p role="status" className="mt-5 text-sm text-amber-200">
+                            Não foi possível confirmar o envio do email. Não precisa de repetir a inscrição.
+                        </p>
+                        <button type="button" onClick={onClose} className="mt-5 text-[#C69C53] underline">Fechar</button>
+                    </>
+                ) : (
+                    <p className="mt-5 text-sm text-neutral-400">Será uma das primeiras pessoas a receber as nossas novidades.</p>
+                )}
 
         </motion.div>
     )
